@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: AllyBeacon
+## Notes: Find your group: arrows to allies outdoors, a roster panel anywhere, and big class-coloured names while grouped. /ab for options.
+## Version: 0.5
+## Author: Made with Claude
+## SavedVariables: AllyBeaconDB
+
+Core.lua
+Beacon.lua

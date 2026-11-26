@@ -1,0 +1,25 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <!-- one place, or a few places that stand close together (a town's services) -->
+  <Button name="WayfinderPinTemplate" mixin="WayfinderPinMixin" virtual="true">
+    <Size x="22" y="22"/>
+    <!-- only OnLoad here: the map wires mouse events itself (OnMouseEnter / OnMouseLeave / OnClick on the mixin);
+         a pin template with its own OnEnter/OnLeave trips an assertion in Blizzard_MapCanvas -->
+    <Scripts>
+      <OnLoad method="OnLoad"/>
+    </Scripts>
+  </Button>
+  <!-- the line from you to your destination, and the destination ring -->
+  <Frame name="WayfinderRoutePinTemplate" mixin="WayfinderRoutePinMixin" virtual="true">
+    <Size x="1" y="1"/>
+    <Scripts>
+      <OnLoad method="OnLoad"/>
+    </Scripts>
+  </Frame>
+  <!-- the sharper map picture, laid over Blizzard's and under the icons -->
+  <Frame name="WayfinderArtPinTemplate" mixin="WayfinderArtPinMixin" virtual="true">
+    <Size x="1" y="1"/>
+    <Scripts>
+      <OnLoad method="OnLoad"/>
+    </Scripts>
+  </Frame>
+</Ui>

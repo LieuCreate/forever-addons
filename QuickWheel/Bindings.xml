@@ -1,0 +1,8 @@
+<Bindings>
+  <Binding name="QUICKWHEEL_OPEN" runOnUp="true" header="QUICKWHEEL" category="ADDONS">
+    QuickWheel_Binding(keystate)
+  </Binding>
+  <Binding name="QUICKWHEEL_REPEAT" category="ADDONS">
+    QuickWheel_Repeat(keystate)
+  </Binding>
+</Bindings>

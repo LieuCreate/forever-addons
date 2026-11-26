@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="ALLYBEACON_SHOW" runOnUp="true" header="ALLYBEACON" category="ADDONS">
+    AllyBeacon_Binding(keystate)
+  </Binding>
+</Bindings>

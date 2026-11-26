@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: QuickWheel
+## Notes: Hold a key for a radial wheel of quick chat lines and emotes. /qw for settings.
+## Version: 3.7
+## Author: Made with Claude
+## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
+## SavedVariables: QuickWheelDB
+
+Core.lua
+Wheel.lua
+Config.lua

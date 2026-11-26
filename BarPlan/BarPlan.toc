@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: BarPlan
+## Notes: Your bars, planned: the 12-key system (1-4, QERF, ZXCV x Shift/Ctrl/Alt) and each new ability placed on its key when you learn it. /bp
+## Version: 3.2
+## Author: Made with Claude
+## IconTexture: Interface\Icons\INV_Misc_Book_11
+## SavedVariablesPerCharacter: BarPlanDB
+
+Data.lua
+Classes\Warrior.lua
+Classes\Paladin.lua
+Classes\Hunter.lua
+Classes\Rogue.lua
+Classes\Mage.lua
+Classes\Warlock.lua
+Classes\Priest.lua
+Classes\Shaman.lua
+Classes\Druid.lua
+Core.lua
+Poison.lua
+Attack.lua
+UI.lua
+HUD.lua
+Camera.lua

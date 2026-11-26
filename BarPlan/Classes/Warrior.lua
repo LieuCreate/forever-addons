@@ -1,0 +1,218 @@
+-- BarPlan: Warrior plans (Arms, Fury, Protection). Sources: foreverchanges.pro (live client data, 25 Nov 2026), Icy Veins
+-- Arms leveling, kami-labs Fury (12 Nov), Warcraft Tavern. Stances swap your main bar: Battle = page 1, Defensive = 2,
+-- Berserker = 3. Every stance keeps the same key for the same job (F = interrupt, X = gap closer, C = stop that mob).
+local BP = BarPlan
+local S, A, I, N, R = BP.S, BP.A, BP.I, BP.N, BP.R
+
+local MAX = BP.TreeMax(
+  "Improved Heroic Strike 3, Deflection 5, Improved Rend 3, Improved Charge 2, Improved Tactical Mastery 3, Improved Overpower 2, Anger Management 1, Deep Wounds 3, Spearing Strike 1, Two-Handed Weapon Specialization 3, Impale 2, Bloodthrill 2, Sweeping Strikes 1, Weaponmaster 5, Improved Slam 2, Improved Hamstring 3, Mortal Strike 1",
+  "Booming Voice 5, Cruelty 5, Lingering Rage 5, Unbridled Wrath 5, Furious Precision 3, Piercing Howl 1, Blood Craze 3, Enrage 5, Dual Wield Specialization 5, Reckless Swings 1, Improved Execute 2, Improved Berserker Rage 2, Death Wish 1, Gore Drinker 2, Improved Intercept 2, Improved Whirlwind 2, Flurry 3, Bloodthirst 1",
+  "Improved Bloodrage 2, Shield Specialization 5, Iron Will 5, Anticipation 5, Improved Revenge 3, Improved Thunder Clap 3, Last Stand 1, Master of Defense 2, Improved Disarm 3, Defiance 3, Improved Sunder Armor 3, Vanguard 1, Improved Shield Bash 2, Improved Shield Wall 2, Concussion Blow 1, Focused Rage 3, Bastion 5, Shield Slam 1")
+
+local WHY = {
+  ["Improved Rend"] = "Rend hits much harder: your best early damage.", ["Deflection"] = "More parries.",
+  ["Improved Overpower"] = "Overpower crits more often.", ["Improved Charge"] = "Charge gives more Rage to open with.",
+  ["Improved Tactical Mastery"] = "Keep more Rage when you change stance.", ["Anger Management"] = "A trickle of Rage in every fight.",
+  ["Deep Wounds"] = "Crits make the target bleed.", ["Two-Handed Weapon Specialization"] = "More damage with a two-hander.",
+  ["Impale"] = "Bigger crits on your abilities.", ["Sweeping Strikes"] = "Your next attacks also hit a second mob.",
+  ["Bloodthrill"] = "Procs Overpower more often.", ["Weaponmaster"] = "Replaces the old weapon specializations.",
+  ["Improved Slam"] = "Faster Slam.", ["Mortal Strike"] = "Your big hit from 40, every 6 seconds.",
+  ["Cruelty"] = "5% more crit.", ["Unbridled Wrath"] = "Rage from your swings.", ["Lingering Rage"] = "Rage lasts longer out of combat.",
+  ["Enrage"] = "Hit harder after being crit.", ["Blood Craze"] = "Heal after being crit.", ["Reckless Swings"] = "Extra Rage from your next swings.",
+  ["Dual Wield Specialization"] = "Off-hand hits harder.", ["Death Wish"] = "A damage cooldown (more damage taken too).",
+  ["Gore Drinker"] = "Fury sustain.", ["Flurry"] = "Faster swings after a crit.", ["Improved Whirlwind"] = "Whirlwind comes back sooner.",
+  ["Bloodthirst"] = "Your big hit from 40; also 10% run speed.", ["Furious Precision"] = "Fewer misses.",
+  ["Improved Execute"] = "Cheaper Execute.", ["Improved Berserker Rage"] = "Rage from Berserker Rage.", ["Booming Voice"] = "Shouts last longer.",
+  ["Shield Specialization"] = "More blocks, and Rage from blocking.", ["Improved Revenge"] = "Revenge can stun.",
+  ["Improved Thunder Clap"] = "Cheaper, stronger Thunder Clap.", ["Last Stand"] = "Emergency health cooldown.",
+  ["Master of Defense"] = "Harder to crit.", ["Anticipation"] = "More defense.", ["Vanguard"] = "Charge in Defensive Stance.",
+  ["Concussion Blow"] = "A real stun.", ["Focused Rage"] = "Cheaper abilities.", ["Bastion"] = "Protection's big passive.",
+  ["Shield Slam"] = "Your big hit from 40.", ["Improved Shield Wall"] = "Longer Shield Wall.", ["Improved Bloodrage"] = "More Rage from Bloodrage.",
+  ["Improved Sunder Armor"] = "Cheaper Sunder Armor.",
+}
+
+-- shared keys (all specs)
+local ALT = {
+  S("Battle Stance", 1, "A", "Alt-1: Battle Stance (Charge, Overpower, Rend).", "Ability_Warrior_OffensiveStance"),
+  S("Defensive Stance", 10, "A", "Alt-2: Defensive Stance (class quest at 10): tanking, Taunt, Shield Wall.", "Ability_Warrior_DefensiveStance"),
+  S("Berserker Stance", 30, "A", "Alt-3: Berserker Stance (class quest at 30): Intercept, Whirlwind, Pummel.", "Ability_Racial_Avatar"),
+  R("utility", "B", "Alt-4."),
+  S("Challenging Shout", 26, "B", "Alt-Q: every mob nearby attacks you for 6 seconds (saving a healer).", "Ability_BullRush"),
+  S("Mocking Blow", 16, "B", "Alt-E: a forced attack-me hit (Battle Stance).", "Ability_Warrior_PunishingBlow"),
+  S("Disarm", 18, "B", "Alt-R: take an elite's weapon away (Defensive Stance).", "Ability_Warrior_Disarm"),
+  nil, nil, nil,
+  BP.HEARTH, BP.MOUNT,
+}
+local ITEMS = BP.ItemBar()
+
+local function pages(battle, def, bers)
+  return {
+    { off = 1, label = "Battle", tab = "Battle", sub = "Battle Stance", bar = battle or {} },
+    { off = 2, label = "Defensive", tab = "Def", sub = "Defensive Stance", bar = def or {} },
+    { off = 3, label = "Berserker", tab = "Bers", sub = "Berserker Stance", bar = bers or {} },
+  }
+end
+
+BP.PLANS.WARRIOR = { specs = {
+  {
+    id = "arms", tree = "Arms", name = "Arms Warrior", who = "leveling 1-60  ·  two-handed weapon  ·  the classic leveling spec",
+    bars = {
+      main = {
+        A("Rend", 4, "S", "Open every pull with Rend: Forever made it hit hard.", "Ability_Gouge"),
+        A("Victory Rush", 20, "S", "After each kill: free damage that heals 10% of your health. Press it the moment it lights up.", "Ability_Warrior_Devastate"),
+        S("Battle Shout", 1, "S", "Keep it up; press it again when it runs out (3 minutes).", "Ability_Warrior_BattleShout"),
+        S("Thunder Clap", 6, "A", "Slow and hit every mob around you (works in Defensive Stance too).", "Spell_Nature_ThunderClap"),
+        A({ "Mortal Strike", "Heroic Strike" }, 1, "S", "Q is your main hit: Heroic Strike until 40, then Mortal Strike on cooldown.", "Ability_Warrior_SavageBlow"),
+        A("Overpower", 12, "S", "Lights up after a dodge (or a Bloodthrill proc): always worth it. Battle Stance.", "Ability_MeleeDamage"),
+        A("Slam", 20, "S", "Right after a swing, when you have spare Rage. Faster with Improved Slam.", "Ability_Warrior_DecisiveStrike"),
+        BP.When(A("Pummel", 38, "S", "F is your interrupt and follows your weapon: Shield Bash with a shield on, Pummel (Berserker Stance, 38) without.", "INV_Gauntlets_04"), "Shields", "Shield Bash"),
+        A("Execute", 24, "S", "Under 20% health: finish it. Z is easy to hit without looking.", "INV_Sword_48"),
+        S("Charge", 4, "S", "X is your 'move fast' key: Charge in Battle Stance, Intercept in Berserker.", "Ability_Warrior_Charge"),
+        S("Intimidating Shout", 22, "A", "C stops the fight: nearby mobs run in fear.", "Ability_GolemThunderClap"),
+        S("Bloodrage", 10, "S", "Free Rage to start a fight. Press it as you Charge.", "Ability_Racial_BloodRage"),
+      },
+      shift = {
+        S("Sweeping Strikes", "T", "A", "Talent at 30: your next 5 attacks hit a second mob. Two-mob pulls.", "Ability_Rogue_SliceDice"),
+        S("Cleave", 20, "A", "Rage dump on two or more mobs.", "Ability_Warrior_Cleave"),
+        R("combat", "A", "Shift-3."),
+        S("Retaliation", 20, "A", "Hits back everything that hits you (15 min). Battle Stance.", "Ability_Warrior_Challange"),
+        A("Heroic Strike", 1, "B", "Rage dump once Mortal Strike takes Q.", "Ability_Rogue_Ambush"),
+        S("Demoralizing Shout", 14, "A", "Mobs hit you less: big help on multi-mob pulls.", "Ability_Warrior_WarCry"),
+        A("Sunder Armor", 10, "B", "Long fights: weakens armor (and holds threat in groups).", "Ability_Warrior_Sunder"),
+        A("Hamstring", 8, "B", "Slow a runner (Battle or Berserker Stance).", "Ability_ShockWave"),
+        S("Berserker Rage", 30, "A", "Shift-Z: breaks and blocks Fear (Berserker Stance).", "Spell_Nature_AncestralGuardian"),
+        A("Intercept", 30, "B", "Shift-X: charge in mid-fight (Berserker Stance).", "Ability_Rogue_Sprint"),
+        nil,
+        S("Recklessness", 50, "A", "Shift-V: your big damage cooldown (Berserker Stance).", "Ability_CriticalStrike"),
+      },
+      ctrl = ITEMS, alt = ALT,
+    },
+    pages = pages(nil,
+      { [6] = A("Revenge", 14, "S", "In Defensive Stance E is Revenge (after you block, dodge or parry).", "Ability_Warrior_Revenge"),
+        [7] = S("Taunt", 10, "S", "In Defensive Stance R is Taunt.", "Spell_Nature_Reincarnation"),
+        [9] = S("Shield Wall", 28, "A", "In Defensive Stance Z is Shield Wall (60% less damage, 15 min).", "Ability_Warrior_ShieldWall") },
+      { [6] = A("Whirlwind", 36, "S", "In Berserker Stance E is Whirlwind (hits up to 4 mobs).", "Ability_Whirlwind"),
+        [8] = A("Pummel", 38, "S", "In Berserker Stance F is Pummel.", "INV_Gauntlets_04"),
+        [10] = A("Intercept", 30, "S", "In Berserker Stance X is Intercept.", "Ability_Rogue_Sprint"),
+        [12] = S("Berserker Rage", 30, "S", "In Berserker Stance V is Berserker Rage (free Rage, Fear immunity).", "Spell_Nature_AncestralGuardian") }),
+    talents = BP.Order(MAX, {
+      { "Arms", "Improved Rend", 3 }, { "Arms", "Deflection", 2 }, { "Arms", "Improved Overpower", 2 }, { "Arms", "Improved Charge", 2 },
+      { "Arms", "Improved Tactical Mastery", 1 }, { "Arms", "Anger Management", 1 }, { "Arms", "Improved Tactical Mastery", 2 },
+      { "Arms", "Deep Wounds", 2 }, { "Arms", "Two-Handed Weapon Specialization", 3 }, { "Arms", "Deep Wounds", 1 }, { "Arms", "Impale", 1 },
+      { "Arms", "Sweeping Strikes", 1 }, { "Arms", "Bloodthrill", 2 }, { "Arms", "Weaponmaster", 2 }, { "Arms", "Improved Slam", 2 },
+      { "Arms", "Weaponmaster", 3 }, { "Arms", "Mortal Strike", 1 }, { "Arms", "Impale", 1 },
+      { "Fury", "Cruelty", 5 }, { "Fury", "Unbridled Wrath", 5 }, { "Fury", "Enrage", 5 }, { "Fury", "Improved Execute", 2 }, { "Fury", "Booming Voice", 2 },
+    }),
+    talentWhy = WHY,
+    notes = {
+      "Stances swap your main bar: Battle (Alt-1), Defensive (Alt-2), Berserker (Alt-3). The same key keeps the same job in every stance.",
+      "Forever: Victory Rush (20) and Tactical Mastery (14, keeps 10 Rage on a stance change) are trained; Slam comes at 20, Berserker Rage at 30.",
+      "32/19/0 at 60 (Warcraft Tavern). Spearing Strike is skipped while leveling; if you take it for Giants and Dragonkin, drag it to Shift-C.",
+    },
+  },
+  {
+    id = "fury", tree = "Fury", name = "Fury Warrior", who = "leveling 1-60  ·  two one-handers  ·  Berserker Stance from 30",
+    bars = {
+      main = {
+        A("Rend", 4, "B", "Early levels: Rend on mobs that will live a while.", "Ability_Gouge"),
+        A("Victory Rush", 20, "S", "After each kill: free damage that heals 10% of your health.", "Ability_Warrior_Devastate"),
+        S("Battle Shout", 1, "S", "Keep it up (3 minutes).", "Ability_Warrior_BattleShout"),
+        A("Cleave", 20, "A", "Rage dump on two or more mobs.", "Ability_Warrior_Cleave"),
+        A({ "Bloodthirst", "Heroic Strike" }, 1, "S", "Q is your main hit: Heroic Strike until 40, then Bloodthirst on cooldown.", "Spell_Nature_BloodLust"),
+        A("Overpower", 12, "S", "After a dodge, in Battle Stance. In Berserker Stance this key is Whirlwind.", "Ability_MeleeDamage"),
+        A("Heroic Strike", 1, "S", "Rage dump: press it when Rage is high.", "Ability_Rogue_Ambush"),
+        BP.When(A("Pummel", 38, "S", "F is your interrupt and follows your weapon: Shield Bash with a shield on, Pummel (Berserker Stance, 38) without.", "INV_Gauntlets_04"), "Shields", "Shield Bash"),
+        A("Execute", 24, "S", "Under 20% health: finish it.", "INV_Sword_48"),
+        S("Charge", 4, "S", "X: Charge in Battle Stance, Intercept in Berserker.", "Ability_Warrior_Charge"),
+        S("Intimidating Shout", 22, "A", "C: nearby mobs run in fear.", "Ability_GolemThunderClap"),
+        S("Bloodrage", 10, "S", "Free Rage to start a fight.", "Ability_Racial_BloodRage"),
+      },
+      shift = {
+        S("Death Wish", "T", "A", "Talent at 30: more damage for 30 seconds (and more taken).", "Spell_Shadow_DeathPact"),
+        S("Recklessness", 50, "A", "Your big damage cooldown (Berserker Stance).", "Ability_CriticalStrike"),
+        R("combat", "A", "Shift-3."),
+        S("Retaliation", 20, "A", "Hits back everything that hits you (Battle Stance).", "Ability_Warrior_Challange"),
+        A("Hamstring", 8, "B", "Slow a runner.", "Ability_ShockWave"),
+        S("Demoralizing Shout", 14, "A", "Mobs hit you less.", "Ability_Warrior_WarCry"),
+        A("Sunder Armor", 10, "B", "Long fights: weaker armor.", "Ability_Warrior_Sunder"),
+        S("Thunder Clap", 6, "B", "Slow every mob around you.", "Spell_Nature_ThunderClap"),
+        S("Berserker Rage", 30, "A", "Shift-Z: breaks and blocks Fear.", "Spell_Nature_AncestralGuardian"),
+        nil,
+        S("Reckless Swings", "T", "B", "Talent at 25: extra Rage from your next swings (costs health).", "Ability_Warrior_Rampage"),
+        S("Shield Wall", 28, "B", "Shift-V: emergency (Defensive Stance with a shield).", "Ability_Warrior_ShieldWall"),
+      },
+      ctrl = ITEMS, alt = ALT,
+    },
+    pages = pages(nil,
+      { [6] = A("Revenge", 14, "S", "In Defensive Stance E is Revenge.", "Ability_Warrior_Revenge"),
+        [7] = S("Taunt", 10, "S", "In Defensive Stance R is Taunt.", "Spell_Nature_Reincarnation") },
+      { [6] = A({ "Whirlwind", "Overpower" }, 36, "S", "In Berserker Stance E is Whirlwind.", "Ability_Whirlwind"),
+        [8] = A("Pummel", 38, "S", "In Berserker Stance F is Pummel.", "INV_Gauntlets_04"),
+        [10] = A("Intercept", 30, "S", "In Berserker Stance X is Intercept.", "Ability_Rogue_Sprint") }),
+    talents = BP.Order(MAX, {
+      { "Fury", "Cruelty", 5 }, { "Fury", "Unbridled Wrath", 5 },
+      { "Fury", "Enrage", 2 }, { "Fury", "Blood Craze", 3 }, { "Fury", "Reckless Swings", 1 }, { "Fury", "Dual Wield Specialization", 4 },
+      { "Fury", "Death Wish", 1 }, { "Fury", "Gore Drinker", 2 }, { "Fury", "Dual Wield Specialization", 1 }, { "Fury", "Enrage", 1 },
+      { "Fury", "Flurry", 3 }, { "Fury", "Improved Whirlwind", 2 },
+      { "Fury", "Bloodthirst", 1 }, { "Fury", "Enrage", 2 }, { "Fury", "Furious Precision", 3 }, { "Arms", "Deflection", 4 },
+      { "Fury", "Improved Execute", 2 }, { "Fury", "Improved Berserker Rage", 2 }, { "Arms", "Deflection", 1 },
+      { "Arms", "Improved Overpower", 2 }, { "Arms", "Improved Tactical Mastery", 3 }, { "Arms", "Anger Management", 1 },
+    }),
+    talentWhy = WHY,
+    notes = {
+      "Fury stays in Battle Stance until 30, then lives in Berserker Stance (Alt-3): E becomes Whirlwind, F Pummel, X Intercept.",
+      "Talent order from kami-labs (12 Nov 2026), 40/11/0 at 60. Older guides call the 16-point talent Raging Blows; the live game calls it Reckless Swings.",
+    },
+  },
+  {
+    id = "prot", tree = "Protection", name = "Protection Warrior", who = "leveling and tanking  ·  one-hander and shield  ·  big pulls",
+    bars = {
+      main = {
+        A("Rend", 4, "A", "Rend early, while you wait for Rage.", "Ability_Gouge"),
+        A("Victory Rush", 20, "S", "After each kill: free damage and 10% health.", "Ability_Warrior_Devastate"),
+        S("Battle Shout", 1, "S", "Keep it up (3 minutes).", "Ability_Warrior_BattleShout"),
+        S("Thunder Clap", 6, "S", "On cooldown with 2+ mobs: works in Defensive Stance in Forever.", "Spell_Nature_ThunderClap"),
+        A({ "Shield Slam", "Sunder Armor", "Heroic Strike" }, 1, "S", "Q: Sunder Armor (threat) until 40, then Shield Slam on cooldown.", "INV_Shield_05"),
+        A({ "Revenge", "Overpower" }, 12, "S", "E: Revenge in Defensive Stance (after a block, dodge or parry).", "Ability_Warrior_Revenge"),
+        A("Heroic Strike", 1, "S", "Rage dump.", "Ability_Rogue_Ambush"),
+        A("Shield Bash", 12, "S", "F: interrupt with your shield.", "Ability_Warrior_ShieldBash"),
+        S("Shield Block", 16, "S", "Z: block the next 2 attacks (7 s). Feeds Revenge.", "Ability_Defend"),
+        S("Charge", 4, "S", "X: Charge (also in Defensive Stance with Vanguard).", "Ability_Warrior_Charge"),
+        A({ "Concussion Blow", "Intimidating Shout" }, 22, "A", "C: stop that mob. Concussion Blow (talent, 30) stuns.", "Ability_ThunderBolt"),
+        S("Taunt", 10, "S", "V: Taunt (Defensive Stance).", "Spell_Nature_Reincarnation"),
+      },
+      shift = {
+        S("Shield Wall", 28, "A", "60% less damage for 12 seconds (15 min).", "Ability_Warrior_ShieldWall"),
+        S("Last Stand", "T", "A", "Talent at 20: emergency health.", "Spell_Holy_AshesToAshes"),
+        R("combat", "A", "Shift-3."),
+        S("Retaliation", 20, "B", "Battle Stance: hits back every attacker.", "Ability_Warrior_Challange"),
+        A("Cleave", 20, "A", "Rage dump on several mobs.", "Ability_Warrior_Cleave"),
+        S("Demoralizing Shout", 14, "S", "Keep it on every pull: mobs hit you less.", "Ability_Warrior_WarCry"),
+        A("Sunder Armor", 10, "A", "Threat once Shield Slam takes Q.", "Ability_Warrior_Sunder"),
+        A("Mocking Blow", 16, "B", "Battle Stance taunt.", "Ability_Warrior_PunishingBlow"),
+        S("Challenging Shout", 26, "B", "Everything nearby attacks you.", "Ability_BullRush"),
+        S("Disarm", 18, "B", "Take an elite's weapon away.", "Ability_Warrior_Disarm"),
+        S("Intimidating Shout", 22, "B", "Nearby mobs run in fear.", "Ability_GolemThunderClap"),
+        S("Bloodrage", 10, "S", "Free Rage to start a fight.", "Ability_Racial_BloodRage"),
+      },
+      ctrl = ITEMS, alt = ALT,
+    },
+    pages = pages(nil, nil, {
+      [8] = A("Pummel", 38, "S", "In Berserker Stance F is Pummel.", "INV_Gauntlets_04"),
+      [10] = A("Intercept", 30, "S", "In Berserker Stance X is Intercept.", "Ability_Rogue_Sprint") }),
+    talents = BP.Order(MAX, {
+      { "Protection", "Shield Specialization", 5 }, { "Protection", "Improved Revenge", 3 }, { "Protection", "Improved Thunder Clap", 2 },
+      { "Protection", "Last Stand", 1 }, { "Protection", "Master of Defense", 2 }, { "Protection", "Anticipation", 2 },
+      { "Protection", "Vanguard", 1 }, { "Protection", "Anticipation", 3 }, { "Protection", "Improved Thunder Clap", 1 },
+      { "Protection", "Concussion Blow", 1 }, { "Protection", "Focused Rage", 3 }, { "Protection", "Improved Bloodrage", 1 },
+      { "Protection", "Bastion", 5 }, { "Protection", "Shield Slam", 1 }, { "Protection", "Improved Shield Wall", 2 },
+      { "Protection", "Improved Bloodrage", 1 }, { "Protection", "Improved Sunder Armor", 1 },
+      { "Fury", "Cruelty", 5 }, { "Fury", "Unbridled Wrath", 5 }, { "Fury", "Booming Voice", 5 }, { "Arms", "Deflection", 1 },
+    }),
+    talentWhy = WHY,
+    notes = {
+      "Live in Defensive Stance (Alt-2). Q builds threat (Sunder, then Shield Slam), E is Revenge, 4 is Thunder Clap on every pull.",
+      "35/15/1 at 60, the Warcraft Tavern split. No guide publishes a level-by-level Protection order, so this one is built from the live tree.",
+    },
+  },
+} }
