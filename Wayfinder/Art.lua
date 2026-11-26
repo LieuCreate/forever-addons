@@ -39,7 +39,7 @@ local ART_DIR = "Interface\\AddOns\\Wayfinder\\Art\\"
 WayfinderArtPinMixin = CreateFromMixins(MapCanvasPinMixin)
 WayfinderArtPinMixin.SetPassThroughButtons = function() end   -- see Map.lua: blocked in combat, nothing to pass
 function WayfinderArtPinMixin:OnLoad()
-  self:UseFrameLevelType("PIN_FRAME_LEVEL_MAP_EXPLORATION")
+  self:UseFrameLevelType(WF.artLevelAdded and WF.ART_LEVEL or "PIN_FRAME_LEVEL_MAP_EXPLORATION")
   self:EnableMouse(false)
   self.tiles = {}
 end
@@ -70,9 +70,18 @@ function WayfinderArtPinMixin:OnAcquired(mapID, e)
   self:Show()
 end
 
--- one step above Blizzard's explored-area pieces (which share the EXPLORATION level), so their low-res copies
--- never draw over the sharp picture; every icon type sits higher still
+-- Our own pin level, inserted right above Blizzard's explored-area pieces (the levels manager's own API, read from
+-- the client's MapCanvas_PinFrameLevelsManager.lua): above their low-res copies, below the zone highlight you see when
+-- hovering a continent, below every icon. If the insert isn't possible, one level above the explored pieces.
+WF.ART_LEVEL = "PIN_FRAME_LEVEL_WAYFINDER_ART"
+function WF.AddArtLevel(map)
+  local mgr = map and map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
+  if not mgr or WF.artLevelAdded then return WF.artLevelAdded end
+  WF.artLevelAdded = pcall(mgr.InsertFrameLevelAbove, mgr, WF.ART_LEVEL, "PIN_FRAME_LEVEL_MAP_EXPLORATION") and true or false
+  return WF.artLevelAdded
+end
 function WayfinderArtPinMixin:ApplyFrameLevel()
+  if WF.artLevelAdded then return MapCanvasPinMixin.ApplyFrameLevel(self) end
   local ok, lvl = pcall(function() return self:GetMap():GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_MAP_EXPLORATION") end)
   if ok and lvl then self:SetFrameLevel(lvl + 1) else MapCanvasPinMixin.ApplyFrameLevel(self) end
 end

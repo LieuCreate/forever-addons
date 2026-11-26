@@ -1,3 +1,4 @@
-## What's new in v1.0.2
+## What's new in v1.1.0
 
-- SpellInk 1.4.4: where-words in quest text (west of, below, above, to the southeast...) are coloured blue like places
+- Wayfinder 0.7: the game's own map icons (bigger, clearer, soft shadow), a +N badge for groups, travel time on the route line, art sits under the continent zone highlight
+- fixed pins being built twice

@@ -58,26 +58,35 @@ WayfinderPinMixin = CreateFromMixins(MapCanvasPinMixin)
 function WF.NoPassThrough() end
 WayfinderPinMixin.SetPassThroughButtons = WF.NoPassThrough
 
+-- v6: the game's own minimap tracking icons (drawn to read at 16-24 px), no dark plate. A soft dark halo lifts
+-- them off bright map art; painted icons (profession trainers) get a round crop and a thin dark ring instead.
+-- A group shows its first kind big, and a small "+N" badge for the others (hover lists them all).
+local SIZE, PAINTED = 24, 19
 function WayfinderPinMixin:OnLoad()
   self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
   self:SetScalingLimits(1, 0.9, 1.4)   -- keep icons readable when you zoom out, not huge when you zoom in
-  -- a dark round plate with a thin light ring, so icons read on any map colour
-  self.plate = self:CreateTexture(nil, "BACKGROUND")
-  self.plate:SetTexture(MEDIA .. "plate")
-  self.plate:SetAllPoints(self)
-  self.icons = {}
-  for i = 1, 4 do
-    local t = self:CreateTexture(nil, "ARTWORK")
-    t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    if t.SetMask then t:SetMask(MEDIA .. "circle") end
-    self.icons[i] = t
-  end
+  self.halo = self:CreateTexture(nil, "BACKGROUND")
+  self.halo:SetTexture(MEDIA .. "glow")
+  self.halo:SetVertexColor(0, 0, 0, 0.75)
+  self.halo:SetPoint("CENTER", self, "CENTER", 0, 0)
+  self.icon = self:CreateTexture(nil, "ARTWORK")             -- native icons, as drawn
+  self.icon:SetPoint("CENTER", self, "CENTER", 0, 0)
+  self.picon = self:CreateTexture(nil, "ARTWORK")            -- painted icons, cropped round (a mask can't be taken off)
+  self.picon:SetPoint("CENTER", self, "CENTER", 0, 0)
+  self.picon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  if self.picon.SetMask then self.picon:SetMask(MEDIA .. "circle") end
+  self.picon:SetSize(PAINTED, PAINTED)
   self.ring = self:CreateTexture(nil, "OVERLAY")
   self.ring:SetTexture(MEDIA .. "ring")
-  self.ring:SetAllPoints(self)
+  self.ring:SetVertexColor(0.12, 0.09, 0.05, 1)
+  self.ring:SetPoint("CENTER", self, "CENTER", 0, 0)
+  self.badge = self:CreateTexture(nil, "OVERLAY", nil, 1)
+  self.badge:SetTexture(MEDIA .. "circle")
+  self.badge:SetVertexColor(0.08, 0.07, 0.06, 0.92)
+  self.badge:SetSize(15, 15)
+  self.badge:SetPoint("CENTER", self, "CENTER", 10, -9)
   self.count = self:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  self.count:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", 3, -2)
-  self.count:SetShadowOffset(1, -1)
+  self.count:SetPoint("CENTER", self.badge, "CENTER", 0, 0)
   self.goal = self:CreateTexture(nil, "OVERLAY", nil, 2)   -- gold ring: this is your destination
   self.goal:SetTexture(MEDIA .. "ring")
   self.goal:SetVertexColor(1, 0.82, 0.25, 1)
@@ -85,34 +94,25 @@ function WayfinderPinMixin:OnLoad()
   self.goal:Hide()
 end
 
--- icons inside the pin: one fills it; two to four sit in a small grid
-local LAYOUT = {
-  [1] = { { 0, 0, 16 } },
-  [2] = { { -5, 0, 11 }, { 5, 0, 11 } },
-  [3] = { { -5, 4, 10 }, { 5, 4, 10 }, { 0, -5, 10 } },
-  [4] = { { -5, 5, 10 }, { 5, 5, 10 }, { -5, -5, 10 }, { 5, -5, 10 } },
-}
 function WayfinderPinMixin:OnAcquired(group)
   self.group = group
   self:SetPosition(group.x, group.y)
-  local n = math.min(#group.kinds, 4)
-  local size = n == 1 and 22 or 26
-  self:SetSize(size, size)
-  self.goal:SetSize(size + 8, size + 8)
-  local lay = LAYOUT[n]
-  for i, t in ipairs(self.icons) do
-    local p = group.kinds[i]
-    if i <= n and p then
-      t:SetTexture(p.icon)
-      t:ClearAllPoints()
-      t:SetPoint("CENTER", self, "CENTER", lay[i][1], lay[i][2])
-      t:SetSize(lay[i][3], lay[i][3])
-      t:Show()
-    else
-      t:Hide()
-    end
+  self:SetSize(SIZE, SIZE)
+  local p = group.kinds[1]
+  local native = p and WF.IsNativeIcon(p.icon)
+  if native then
+    self.icon:SetTexture(p.icon); self.icon:SetSize(SIZE, SIZE); self.icon:Show()
+    self.picon:Hide(); self.ring:Hide()
+  else   -- a painted spell/trade icon: cropped round, with a thin dark ring
+    self.picon:SetTexture(p and p.icon); self.picon:Show()
+    self.ring:SetSize(PAINTED + 3, PAINTED + 3); self.ring:Show()
+    self.icon:Hide()
   end
-  self.count:SetText(#group.kinds > 4 and ("+" .. (#group.kinds - 4)) or "")
+  self.halo:SetSize(SIZE + 16, SIZE + 16)
+  local extra = #group.kinds - 1
+  self.badge:SetShown(extra > 0)
+  self.count:SetText(extra > 0 and ("+" .. extra) or "")
+  self.goal:SetSize(SIZE + 10, SIZE + 10)
   self:SetGoal(WF.goal and WF.goal.group and WF.SameGroup(WF.goal.group, group))
   self:Show()
 end
@@ -194,7 +194,8 @@ function WayfinderRoutePinMixin:Update()
   end
   local yards = WF.Yards(map:GetMapID(), me.x, me.y, g.x, g.y)
   local who = g.group and g.group.kinds[1] and (g.group.kinds[1].name or WF.KIND[g.group.kinds[1].kind].label)
-  self.label:SetText(yards and ((who and (who .. "   ") or "") .. WF.Direction(me.x, me.y, g.x, g.y) .. "  " .. yards .. " yd") or "")
+  local eta = yards and WF.Eta(yards)
+  self.label:SetText(yards and ((who and (who .. "   ") or "") .. WF.Direction(me.x, me.y, g.x, g.y) .. "  " .. yards .. " yd" .. (eta and ("  ·  " .. eta) or "")) or "")
   -- beside the destination, on the side away from you, so it never covers the pin or the line
   local right = g.x >= me.x
   self.label:ClearAllPoints()
@@ -222,6 +223,19 @@ function WF.Yards(mapID, x1, y1, x2, y2)
   end)
   if ok and d then return math.floor(d + 0.5) end
 end
+-- about how long it takes to get there: your speed right now if you're moving, else running speed
+-- (mounted: a 60% mount). Never in combat-hidden ("secret") values.
+local RUN, MOUNT = 7, 11.2
+function WF.Eta(yards)
+  local speed = RUN
+  local ok, cur = pcall(function() return GetUnitSpeed and GetUnitSpeed("player") end)
+  if ok and type(cur) == "number" and not (issecretvalue and issecretvalue(cur)) and cur > 1 then speed = cur
+  elseif IsMounted and IsMounted() then speed = MOUNT end
+  local s = yards / speed
+  if s < 10 then return "here soon" elseif s < 90 then return "~" .. (math.floor(s / 5 + 0.5) * 5) .. " s" end
+  return "~" .. math.floor(s / 60 + 0.5) .. " min"
+end
+
 local DIRS = { "E", "NE", "N", "NW", "W", "SW", "S", "SE" }
 function WF.Direction(x1, y1, x2, y2)
   local a = math.atan2(-(y2 - y1), x2 - x1)   -- map y grows downwards
@@ -291,6 +305,7 @@ end)
 function WF.Attach()
   if WF.attached or not WorldMapFrame or not WorldMapFrame.AddDataProvider then return false end
   WF.attached = true
+  if WF.AddArtLevel then WF.AddArtLevel(WorldMapFrame) end
   WorldMapFrame:AddDataProvider(provider)
   if WF.PanelRefresh then WF.PanelRefresh() end
   return true

@@ -61,7 +61,7 @@ local function classify(flags, sub, classToken, F)
       end
       if hit then
         local icon = k.icon
-        if k.classTrainer then icon = "Interface\\Icons\\" .. (WF.CLASS_ICON[classToken] or "INV_Misc_Book_11") end
+        if k.id == "reagent" and WF.SUPPLY_ICON[classToken] then icon = WF.SUPPLY_ICON[classToken] end
         return k, icon
       end
     end
