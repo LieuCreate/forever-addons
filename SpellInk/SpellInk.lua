@@ -4,7 +4,7 @@
 
 local SI = SpellInk
 local ADDON = ...
-local VERSION = "1.4.2"   -- SPELLINK v12 (quests, brighter page inks)
+local VERSION = "1.4.3"   -- SPELLINK v13 (quest items pink)
 
 local defaults = { colors = true, keywords = true, extras = true, items = true, ids = false, questcard = true, questtext = true }
 SpellInkDB = SpellInkDB or {}

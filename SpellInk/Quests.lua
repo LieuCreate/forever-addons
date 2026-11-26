@@ -12,11 +12,12 @@ SI.Quest = Q
 -- ------------------------------------------------------------------ colours
 -- dark: tooltips and the dark quest list.  paper: text printed dark on parchment (the quest details page).
 Q.colors = {
-  dark  = { enemy = "ff5a4a", item = "ffb347", object = "c79cff", npc = "5cf08a", place = "86c8ff",
+  dark  = { enemy = "ff5a4a", item = "ff7ad0", object = "c79cff", npc = "5cf08a", place = "86c8ff",
             count = "ffffff", done = "8c8c8c", dim = "b4bfcc", head = "aac4dc" },
+  -- v13: items pink on both (the orange was still hard to read on his parchment; he picked pink from three).
   -- v12: brighter again, at the player's request (v11's 4.5:1 inks read as too dark on his screen). On his screen
   -- (shown = 24 + 2 x set, measured) each ink keeps at least 3:1 on the parchment, against 2.1 for v10's gold item.
-  paper = { enemy = "c00a00", item = "612d00", object = "4a14a8", npc = "0c4700", place = "003e94",
+  paper = { enemy = "c00a00", item = "6e0050", object = "4a14a8", npc = "0c4700", place = "003e94",
             count = "1a1208", done = "6e6457", dim = "352a20", head = "2c3846" },
 }
 local KIND_COLOR = { kill = "enemy", item = "item", object = "object", event = "place", talk = "npc" }

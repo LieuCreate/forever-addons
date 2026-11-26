@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cff6fd0ffSpell|r|cffff7a33Ink|r
 ## Notes: Colours spell, item and quest text (damage schools, healing, times, stuns; enemies, items and places in quests), adds a summary line, and shows where to go for each quest objective. /ink for options.
-## Version: 1.4.2
+## Version: 1.4.3
 ## Author: Made with Claude
 ## SavedVariables: SpellInkDB
 ## OptionalDeps: QuestieDB, Questie
