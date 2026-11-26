@@ -2,7 +2,7 @@
   <!-- No scripts in these templates: the map calls the mixin's OnLoad itself for a new pin (Blizzard_MapCanvas.lua),
        and wires the mouse to OnMouseEnter / OnMouseLeave / OnClick. An XML OnLoad would run a second time. -->
   <!-- one place, or a few places that stand close together (a town's services) -->
-  <Button name="WayfinderPinTemplate" mixin="WayfinderPinMixin" virtual="true">
+  <Button name="WayfinderPinTemplate" mixin="WayfinderPinMixin" virtual="true" enableMouse="true">
     <Size x="22" y="22"/>
   </Button>
   <!-- the line from you to your destination, and the destination ring -->

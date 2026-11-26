@@ -1,4 +1,6 @@
-## What's new in v1.1.1
+## What's new in v1.2.0
 
-- Wayfinder 0.7.1: groups show the rarest place big (bank, inn, flight...) and repair last, so the map isn't covered in anvils
-- smaller icons and a lighter shadow
+- Wayfinder 0.8: click a place to draw the line even from the next zone (it starts at the map's edge)
+- pins definitely take clicks
+- crisp dark outlines on the icons
+- mailboxes and repair drawn smaller

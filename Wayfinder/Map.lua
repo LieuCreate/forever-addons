@@ -61,7 +61,8 @@ WayfinderPinMixin.SetPassThroughButtons = WF.NoPassThrough
 -- v6: the game's own minimap tracking icons (drawn to read at 16-24 px), no dark plate. A soft dark halo lifts
 -- them off bright map art; painted icons (profession trainers) get a round crop and a thin dark ring instead.
 -- A group shows its first kind big, and a small "+N" badge for the others (hover lists them all).
-local SIZE, PAINTED = 21, 17   -- v9: 24 looked big next to Questie's icons in game
+local SIZE, PAINTED, MINOR = 21, 17, 17   -- v9: 24 looked big next to Questie's icons in game; v10: everyday services smaller
+WF.MINOR = { mail = true, repair = true }
 function WayfinderPinMixin:OnLoad()
   self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
   self:SetScalingLimits(1, 0.9, 1.4)   -- keep icons readable when you zoom out, not huge when you zoom in
@@ -69,6 +70,9 @@ function WayfinderPinMixin:OnLoad()
   self.halo:SetTexture(MEDIA .. "glow")
   self.halo:SetVertexColor(0, 0, 0, 0.4)   -- v9: 0.75 read as dark smudges in game
   self.halo:SetPoint("CENTER", self, "CENTER", 0, 0)
+  self.outline = self:CreateTexture(nil, "BORDER")           -- the same icon in black, 2 px bigger: a crisp outline
+  self.outline:SetPoint("CENTER", self, "CENTER", 0, 0)
+  self.outline:SetVertexColor(0, 0, 0, 0.85)
   self.icon = self:CreateTexture(nil, "ARTWORK")             -- native icons, as drawn
   self.icon:SetPoint("CENTER", self, "CENTER", 0, 0)
   self.picon = self:CreateTexture(nil, "ARTWORK")            -- painted icons, cropped round (a mask can't be taken off)
@@ -100,15 +104,17 @@ function WayfinderPinMixin:OnAcquired(group)
   self:SetSize(SIZE, SIZE)
   local p = group.kinds[1]
   local native = p and WF.IsNativeIcon(p.icon)
+  local size = WF.MINOR[p and p.kind] and MINOR or SIZE
   if native then
-    self.icon:SetTexture(p.icon); self.icon:SetSize(SIZE, SIZE); self.icon:Show()
+    self.icon:SetTexture(p.icon); self.icon:SetSize(size, size); self.icon:Show()
+    self.outline:SetTexture(p.icon); self.outline:SetSize(size + 3, size + 3); self.outline:Show()
     self.picon:Hide(); self.ring:Hide()
   else   -- a painted spell/trade icon: cropped round, with a thin dark ring
     self.picon:SetTexture(p and p.icon); self.picon:Show()
     self.ring:SetSize(PAINTED + 3, PAINTED + 3); self.ring:Show()
-    self.icon:Hide()
+    self.icon:Hide(); self.outline:Hide()
   end
-  self.halo:SetSize(SIZE + 8, SIZE + 8)
+  self.halo:SetSize(size + 8, size + 8)
   local extra = #group.kinds - 1
   self.badge:SetShown(extra > 0)
   self.count:SetText(extra > 0 and ("+" .. extra) or "")
@@ -184,20 +190,26 @@ end
 function WayfinderRoutePinMixin:Update()
   local map = self:GetMap()
   local g = WF.goal
-  local me = WF.PlayerPos(map:GetMapID())
-  if not g or g.map ~= map:GetMapID() or not me then self.line:Hide(); self.shadow:Hide(); self.label:Hide(); self.labelbg:Hide(); return end
+  local mapID = map:GetMapID()
+  local me = g and g.map == mapID and (WF.PlayerPos(mapID) or WF.PlayerPosVia(mapID))
+  if not me then self.line:Hide(); self.shadow:Hide(); self.label:Hide(); self.labelbg:Hide(); return end
   local w, h = self:GetSize()
+  -- v10: you may be off this map (in the next zone): the line then starts where the way to you leaves the map
+  local sx, sy = me.x, me.y
+  local off = sx < 0 or sx > 1 or sy < 0 or sy > 1
+  if off then sx, sy = WF.ClipToMap(g.x, g.y, me.x, me.y) end
   for _, l in ipairs({ self.line, self.shadow }) do
-    l:SetStartPoint("TOPLEFT", self, me.x * w, -me.y * h)
+    l:SetStartPoint("TOPLEFT", self, sx * w, -sy * h)
     l:SetEndPoint("TOPLEFT", self, g.x * w, -g.y * h)
     l:Show()
   end
-  local yards = WF.Yards(map:GetMapID(), me.x, me.y, g.x, g.y)
+  local yards = WF.Yards(mapID, me.x, me.y, g.x, g.y)
   local who = g.group and g.group.kinds[1] and (g.group.kinds[1].name or WF.KIND[g.group.kinds[1].kind].label)
   local eta = yards and WF.Eta(yards)
-  self.label:SetText(yards and ((who and (who .. "   ") or "") .. WF.Direction(me.x, me.y, g.x, g.y) .. "  " .. yards .. " yd" .. (eta and ("  ·  " .. eta) or "")) or "")
+  local yd = yards and (yards >= 1000 and string.format("%.1fk yd", yards / 1000) or (yards .. " yd"))
+  self.label:SetText(yards and ((who and (who .. "   ") or "") .. WF.Direction(me.x, me.y, g.x, g.y) .. "  " .. yd .. (eta and ("  ·  " .. eta) or "")) or "")
   -- beside the destination, on the side away from you, so it never covers the pin or the line
-  local right = g.x >= me.x
+  local right = g.x >= sx
   self.label:ClearAllPoints()
   self.label:SetPoint(right and "LEFT" or "RIGHT", self, "TOPLEFT", g.x * w + (right and 20 or -20), -g.y * h)
   self.label:SetShown(yards ~= nil); self.labelbg:SetShown(yards ~= nil)
@@ -211,6 +223,31 @@ function WF.PlayerPos(mapID)
   local x, y = pos:GetXY()
   if not x or (x == 0 and y == 0) then return nil end
   return { x = x, y = y }
+end
+-- where you are in this map's coordinates when you're in a neighbouring zone (outside 0..1), through world
+-- coordinates; nil on another continent
+function WF.PlayerPosVia(mapID)
+  if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetWorldPosFromMapPos and C_Map.GetMapPosFromWorldPos) then return nil end
+  local ok, res = pcall(function()
+    local here = C_Map.GetBestMapForUnit("player")
+    local p = here and C_Map.GetPlayerMapPosition(here, "player")
+    if not p then return nil end
+    local cont, world = C_Map.GetWorldPosFromMapPos(here, p)
+    if not cont or not world then return nil end
+    local _, pos = C_Map.GetMapPosFromWorldPos(cont, world, mapID)
+    if not pos then return nil end
+    local x, y = pos:GetXY()
+    return { x = x, y = y, via = here }
+  end)
+  if ok and res and res.x and not (issecretvalue and issecretvalue(res.x)) then return res end
+end
+-- the point where the straight way from (gx, gy) inside the map to (px, py) outside it crosses the map's edge
+function WF.ClipToMap(gx, gy, px, py)
+  local t = 1
+  local dx, dy = px - gx, py - gy
+  if dx > 0 then t = math.min(t, (1 - gx) / dx) elseif dx < 0 then t = math.min(t, -gx / dx) end
+  if dy > 0 then t = math.min(t, (1 - gy) / dy) elseif dy < 0 then t = math.min(t, -gy / dy) end
+  return gx + dx * t, gy + dy * t
 end
 -- yards between two points on a map (nil if the game can't tell)
 function WF.Yards(mapID, x1, y1, x2, y2)
