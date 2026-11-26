@@ -14,6 +14,7 @@ SI.Quest = Q
 Q.colors = {
   dark  = { enemy = "ff5a4a", item = "ff7ad0", object = "c79cff", npc = "5cf08a", place = "86c8ff",
             count = "ffffff", done = "8c8c8c", dim = "b4bfcc", head = "aac4dc" },
+  -- v14: where-words (west of, below...) in the place colour.
   -- v13: items pink on both (the orange was still hard to read on his parchment; he picked pink from three).
   -- v12: brighter again, at the player's request (v11's 4.5:1 inks read as too dark on his screen). On his screen
   -- (shown = 24 + 2 x set, measured) each ink keeps at least 3:1 on the parchment, against 2.1 for v10's gold item.
@@ -498,12 +499,44 @@ function Q.InkText(text, ctx, palette)
     end
     segs = nextSegs
   end
-  -- progress counts like 3/8
+  -- progress counts like 3/8, and where-words ("west of", "below", "to the southeast") in the place colour:
+  -- blue means "where" on the whole page
   local out = {}
   for _, sg in ipairs(segs) do
-    if sg[1] then out[#out + 1] = (sg[2]:gsub("(%d+)%s*/%s*(%d+)", "|cff" .. P.count .. "%1/%2|r")) else out[#out + 1] = sg[2] end
+    if sg[1] then
+      local t = sg[2]:gsub("(%d+)%s*/%s*(%d+)", "\1\4" .. "%1/%2" .. "\2")
+      t = Q.MarkDirections(t)
+      t = t:gsub("\1\4", "|cff" .. P.count):gsub("\1\3", "|cff" .. P.place):gsub("\2", "|r")
+      out[#out + 1] = t
+    else out[#out + 1] = sg[2] end
   end
   return table.concat(out)
+end
+
+-- direction words, matched as whole words in any case; "of" rides along ("west of", "north of")
+local DIR_WORDS = {
+  "northeast", "northwest", "southeast", "southwest", "north%-east", "north%-west", "south%-east", "south%-west",
+  "north", "south", "east", "west", "northern", "southern", "eastern", "western",
+  "northeastern", "northwestern", "southeastern", "southwestern",
+  "above", "below", "beneath", "underneath", "under", "behind", "beyond", "across", "atop", "inside", "outside",
+  "nearby", "near", "upstream", "downstream", "uphill", "downhill", "upstairs", "downstairs",
+}
+local function anyCase(w) return (w:gsub("%a", function(ch) return "[" .. ch:upper() .. ch:lower() .. "]" end)) end
+local DIR_PATTERNS = {}
+for _, w in ipairs(DIR_WORDS) do DIR_PATTERNS[#DIR_PATTERNS + 1] = "%f[%w]" .. anyCase(w) .. "%f[%W]" end
+-- marks spans with \1\3 ... \2 (turned into colour codes by the caller); text already marked is skipped
+function Q.MarkDirections(t)
+  for _, pat in ipairs(DIR_PATTERNS) do
+    t = t:gsub("()(" .. pat .. ")", function(pos, word)
+      if t:sub(pos - 2, pos - 1) == "\1\3" then return nil end   -- already marked (e.g. "southeast" before "east")
+      return "\1\3" .. word .. "\2"
+    end)
+  end
+  -- "west of" / "north of the": take the "of" into the mark
+  t = t:gsub("\2(%s+[Oo][Ff])%f[%W]", "%1\2")
+  -- a word inside an earlier mark ("east" inside "southeast") must not be marked twice
+  t = t:gsub("\1\3(%a*)\1\3(%a+)\2(%a*)\2", "\1\3%1%2%3\2")
+  return t
 end
 
 function Q.Context(q)
