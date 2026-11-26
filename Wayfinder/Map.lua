@@ -43,7 +43,7 @@ function WF.Group(list, radius, w, h)
       local key = p.kind .. "|" .. (p.kind == "prof" and (p.sub or "") or "")
       if not seen[key] then seen[key] = true; uniq[#uniq + 1] = p end
     end
-    table.sort(uniq, function(a, b) return WF.KIND[a.kind].order < WF.KIND[b.kind].order end)
+    table.sort(uniq, function(a, b) return WF.KIND[a.kind].prio < WF.KIND[b.kind].prio end)
     g.kinds = uniq
   end
   return groups
@@ -61,13 +61,13 @@ WayfinderPinMixin.SetPassThroughButtons = WF.NoPassThrough
 -- v6: the game's own minimap tracking icons (drawn to read at 16-24 px), no dark plate. A soft dark halo lifts
 -- them off bright map art; painted icons (profession trainers) get a round crop and a thin dark ring instead.
 -- A group shows its first kind big, and a small "+N" badge for the others (hover lists them all).
-local SIZE, PAINTED = 24, 19
+local SIZE, PAINTED = 21, 17   -- v9: 24 looked big next to Questie's icons in game
 function WayfinderPinMixin:OnLoad()
   self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
   self:SetScalingLimits(1, 0.9, 1.4)   -- keep icons readable when you zoom out, not huge when you zoom in
   self.halo = self:CreateTexture(nil, "BACKGROUND")
   self.halo:SetTexture(MEDIA .. "glow")
-  self.halo:SetVertexColor(0, 0, 0, 0.75)
+  self.halo:SetVertexColor(0, 0, 0, 0.4)   -- v9: 0.75 read as dark smudges in game
   self.halo:SetPoint("CENTER", self, "CENTER", 0, 0)
   self.icon = self:CreateTexture(nil, "ARTWORK")             -- native icons, as drawn
   self.icon:SetPoint("CENTER", self, "CENTER", 0, 0)
@@ -108,7 +108,7 @@ function WayfinderPinMixin:OnAcquired(group)
     self.ring:SetSize(PAINTED + 3, PAINTED + 3); self.ring:Show()
     self.icon:Hide()
   end
-  self.halo:SetSize(SIZE + 16, SIZE + 16)
+  self.halo:SetSize(SIZE + 8, SIZE + 8)
   local extra = #group.kinds - 1
   self.badge:SetShown(extra > 0)
   self.count:SetText(extra > 0 and ("+" .. extra) or "")

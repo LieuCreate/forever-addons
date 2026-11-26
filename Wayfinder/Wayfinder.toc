@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Wayfinder
 ## Notes: A clearer world map: inns, trainers, repair, banks, mailboxes and more as tidy icons you can switch on and off, a line to wherever you want to go, and sharper map art made from your own game files. /wf
-## Version: 0.7
+## Version: 0.7.1
 ## Author: Made with Claude
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
 ## SavedVariablesPerCharacter: WayfinderDB

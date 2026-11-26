@@ -45,6 +45,11 @@ WF.KINDS = {
 }
 WF.KIND = {}
 for i, k in ipairs(WF.KINDS) do k.order = i; WF.KIND[k.id] = k end
+-- v9: which kind a group shows as its big icon. Rare, sought-after places first; repair last (in game most vendors
+-- repair, so v8 showed an anvil on nearly every pin in Orgrimmar).
+WF.SHOW_FIRST = { inn = 1, flight = 2, bank = 3, auction = 4, class = 5, prof = 6, weapon = 7, stable = 8, mail = 9,
+  reagent = 10, food = 11, goods = 12, repair = 13 }
+for _, k in ipairs(WF.KINDS) do k.prio = WF.SHOW_FIRST[k.id] or (20 + k.order) end
 
 -- icons drawn for the minimap (crisp at 16-24 px, no frame) vs painted spell/item icons (cropped round + ringed)
 function WF.IsNativeIcon(path) return type(path) == "string" and (path:find("^Interface\\Minimap\\") ~= nil or path:find("^Interface\\GossipFrame\\") ~= nil) end

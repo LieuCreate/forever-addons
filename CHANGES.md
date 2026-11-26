@@ -1,4 +1,4 @@
-## What's new in v1.1.0
+## What's new in v1.1.1
 
-- Wayfinder 0.7: the game's own map icons (bigger, clearer, soft shadow), a +N badge for groups, travel time on the route line, art sits under the continent zone highlight
-- fixed pins being built twice
+- Wayfinder 0.7.1: groups show the rarest place big (bank, inn, flight...) and repair last, so the map isn't covered in anvils
+- smaller icons and a lighter shadow
