@@ -1,6 +1,4 @@
-## What's new in v1.3.0
+## What's new in v1.4.0
 
-- BarPlan 3.5.1: the right-click tap that locks the camera works every time. It used to miss right after a kill or a loot (the fading tooltip counted as something under the mouse) and on slower clicks. `/bp camera why` tells you why a tap didn't lock.
-- BarPlan 3.5: Pick Pocket comes first on Stealth openers.
-- BarPlan 3.4: fixed "the game didn't let me place 12 buttons": BarPlan now recognises its own attack and poison macros on WoW: Forever.
-- BarPlan 3.3: a clearer window. Each key shows its state (orange outline = your own button, green = ready), buttons say what they do, there's a legend, and the Talents and Setup tabs are easier to read. "Replace my buttons" really replaces them now.
+- New: PoolBeacon. Fishing pools get a beam in their rarity colour (grey junk, white common, green uncommon, blue rare, purple epic, orange event) when you're in front of one; every pool you spot gets a sound, a banner and a pin on the minimap and world map; an arrow leads back to the rarest one you saw recently. Turn on Find Fish on your minimap so hovering its pool dots pins them too. `/pools test` shows it, `/pools` lists the options.
+- AllyBeacon is no longer part of the pack. If an AllyBeacon folder is still in your AddOns after updating, you can delete it.

@@ -1,0 +1,6 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <!-- No OnLoad script here: the map calls the mixin's OnLoad itself for each new pin (Blizzard_MapCanvas.lua). -->
+  <Button name="PoolBeaconPinTemplate" mixin="PoolBeaconPinMixin" virtual="true" enableMouse="true">
+    <Size x="18" y="18"/>
+  </Button>
+</Ui>

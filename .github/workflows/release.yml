@@ -15,7 +15,7 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME}"
           mkdir -p dist
-          zip -rq "dist/ForeverAddons-${V}-forever.zip" AllyBeacon BarPlan QuickWheel SpellInk Wayfinder -x "*/.*" "Wayfinder/Art/*"
+          zip -rq "dist/ForeverAddons-${V}-forever.zip" BarPlan QuickWheel SpellInk Wayfinder PoolBeacon -x "*/.*" "Wayfinder/Art/*"
           printf '{"releases":[{"name":"ForeverAddons","version":"%s","filename":"ForeverAddons-%s-forever.zip","nolib":false,"metadata":[{"flavor":"forever","interface":16001}]}]}\n' "$V" "$V" > dist/release.json
       - name: Publish the release
         env:

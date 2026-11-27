@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: PoolBeacon
+## Notes: Fishing pools you can't miss: a beam on the pool near you, a sound and a pin for every pool you spot, coloured by rarity, and an arrow back to them. /pools
+## Version: 0.2
+## Author: Made with Claude
+## IconTexture: Interface\Icons\INV_Misc_Fish_02
+## SavedVariables: PoolBeaconShared
+## SavedVariablesPerCharacter: PoolBeaconDB
+
+Core.lua
+Seed.lua
+Detect.lua
+Beacon.lua
+Arrow.lua
+Minimap.lua
+Map.lua
+PoolBeacon.xml
+Options.lua
