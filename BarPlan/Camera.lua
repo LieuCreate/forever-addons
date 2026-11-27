@@ -6,7 +6,8 @@
 -- comes back when it closes. Uses the game's own MouselookStart/MouselookStop (WoW: Forever has them since 1.60.1).
 
 local BP = BarPlan
-local TAP = 0.25
+local TAP = 0.35        -- a tap: press and let go within this (was 0.25: normal clicks were sometimes slower)
+local TAP_STILL = 0.5   -- ...or within this, as long as the view didn't turn (a slow click, not a drag)
 local cam = CreateFrame("Frame", "BarPlanCamera", UIParent)
 BP.cam = cam
 cam.locked, cam.paused = false, false
@@ -22,11 +23,26 @@ local function overWorld()
   if GetMouseFoci then local t = GetMouseFoci(); f = t and t[1] elseif GetMouseFocus then f = GetMouseFocus() end
   return f == nil or f == WorldFrame
 end
-local function overSomething()   -- a unit (NPC, mob, corpse) or a world object (herb, chest, mailbox): right-click acts on it
-  if UnitExists and UnitExists("mouseover") then return true end
-  if GameTooltip and GameTooltip:IsShown() and GameTooltip.GetOwner and GameTooltip:GetOwner() == UIParent then return true end
+-- A unit (NPC, mob, corpse) or a world object (herb, chest, mailbox) under the mouse: right-click acts on it.
+-- World objects show up as the game's world-cursor tooltip. When you move off one, that tooltip fades out for a second
+-- or so and still counts as shown; the game clears its info first (GameTooltip.lua: ClearHandlerInfo, then FadeOut),
+-- so only a tooltip whose info is still the world cursor means "something is under the mouse right now".
+-- (3.5 counted any shown tooltip, so a tap right after a kill or a loot was often ignored.)
+local function worldTip()
+  local tt = GameTooltip
+  if not (tt and tt:IsShown() and tt.GetOwner and tt:GetOwner() == UIParent) then return false end
+  if tt.GetPrimaryTooltipInfo then
+    local ok, info = pcall(tt.GetPrimaryTooltipInfo, tt)
+    if ok then return type(info) == "table" and info.getterName == "GetWorldCursor" end
+  end
+  return (tt.GetAlpha and tt:GetAlpha() or 1) > 0.95   -- older clients: a fading tooltip is see-through
+end
+local function overSomething()
+  if UnitExists and UnitExists("mouseover") then return "a unit" end
+  if worldTip() then return "an object" end
   return false
 end
+local function facing() local ok, f = pcall(GetPlayerFacing or function() end); if ok and type(f) == "number" then return f end end
 
 -- windows that need the cursor: while any is open the lock waits
 local NEEDS_CURSOR = { "GameMenuFrame", "WorldMapFrame", "CharacterFrame", "SpellBookFrame", "PlayerSpellsFrame", "TalentFrame", "PlayerTalentFrame",
@@ -59,7 +75,16 @@ function BP.CameraLock(want)
   if BP.HUDHint then BP.HUDHint() end
 end
 
-local downAt, downOK
+local downAt, downOK, downFace
+cam.why = "no tap yet"   -- why the last tap did or didn't lock: /bp camera why
+local function why(msg) cam.why = msg; if BP.DB().camDebug then print("|cff4fd0c8BarPlan|r camera: " .. msg) end end
+local function cursorWhy()   -- the name of the window that needs the cursor, for /bp camera why
+  for _, n in ipairs(NEEDS_CURSOR) do local f = _G[n]; if f and f.IsShown and f:IsShown() then return n end end
+  for i = 1, 13 do local f = _G["ContainerFrame" .. i]; if f and f:IsShown() then return "bag " .. i end end
+  if SpellIsTargeting and SpellIsTargeting() then return "a spell waiting for a target" end
+  if CursorHasItem and CursorHasItem() then return "an item on the cursor" end
+  return "the chat box"
+end
 cam:RegisterEvent("GLOBAL_MOUSE_DOWN")
 cam:RegisterEvent("GLOBAL_MOUSE_UP")
 cam:RegisterEvent("PLAYER_DEAD")
@@ -67,15 +92,26 @@ cam:SetScript("OnEvent", function(self, event, button)
   if event == "PLAYER_DEAD" then if cam.locked then BP.CameraLock(false) end; return end
   if button ~= "RightButton" or not on() then return end
   if event == "GLOBAL_MOUSE_DOWN" then
-    downAt = GetTime()
-    downOK = cam.locked or (overWorld() and not overSomething() and not cursorNeeded())
+    downAt, downFace = GetTime(), facing()
+    if cam.locked then downOK = true; return end
+    downOK = false
+    local thing = overSomething()
+    if not overWorld() then why("the mouse was over a window or button, not the world")
+    elseif thing then why("there was " .. thing .. " under the mouse (right-click acts on it)")
+    elseif cursorNeeded() then why(cursorWhy() .. " needed the cursor")
+    else downOK = true end
     return
   end
   -- button up
   if not downAt then return end
-  local quick = GetTime() - downAt <= TAP
+  local held = GetTime() - downAt
+  local f = facing()
+  local turned = downFace and f and math.abs(((f - downFace + math.pi) % (2 * math.pi)) - math.pi) > 0.05
+  local quick = held <= TAP or (held <= TAP_STILL and downFace ~= nil and f ~= nil and not turned)
   downAt = nil
+  if downOK and not quick then why(string.format("held %.2f s%s: that's a camera drag, not a tap", held, turned and " and turned" or "")) end
   if quick and downOK then
+    why(cam.locked and "tap: cursor freed" or "tap: camera locked")
     BP.CameraLock(not cam.locked)
     if cam.locked then C_Timer.After(0, start) end   -- after the game finishes its own right-button release
   elseif cam.locked and not cam.paused then

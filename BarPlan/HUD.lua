@@ -290,12 +290,18 @@ end
 local function actionName(slot)
   local ok, n, key = pcall(function()
     local kind, id = GetActionInfo(slot)
+    if kind == "macro" then id = BP.MacroOnSlot(slot, id) or id end   -- Forever: find the macro by its name
     if kind == "spell" then return (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)) or (GetSpellInfo and GetSpellInfo(id)) end
     if kind == "item" then return (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id)) end
     if kind == "macro" and BP.poisonByMacro and BP.poisonByMacro[id] then local k = BP.poisonByMacro[id]; return BP.ITEMS[k].name, k end
     if kind == "macro" then   -- the spell it casts right now (a weapon key says Ambush with a dagger, Garrote without)
       local sid = GetMacroSpell and GetMacroSpell(id)
       local sn = sid and ((C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(sid)) or (GetSpellInfo and GetSpellInfo(sid)))
+      if sn == "Pick Pocket" then   -- an opener key that picks first: name the opener
+        local b = GetMacroBody and GetMacroBody(id) or ""
+        local last = b:match(".*\n/cast ([^\n]+)")
+        if last then sn = (SecureCmdOptionParse and SecureCmdOptionParse(last)) or last:match("([^;%]]+)$"):gsub("^%s+", "") end
+      end
       return sn or (GetMacroInfo and (GetMacroInfo(id))) or (GetActionText and GetActionText(slot))
     end
     return GetActionText and GetActionText(slot)

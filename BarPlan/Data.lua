@@ -69,6 +69,8 @@ local function R(kind, tier, why) return { racial = kind, tier = tier, why = why
 BP.S, BP.I, BP.N, BP.A, BP.R, BP.M = S, I, N, A, R, M
 -- When(entry, "Daggers", "Ambush"): the key casts Ambush while a dagger is equipped and the entry's own spell otherwise.
 -- It's one macro with the game's [equipped:...] check, so it follows a weapon swap at once, even in a fight.
+-- a Stealth opener that tries Pick Pocket first (Attack.lua builds the macro; Setup option "pickFirst")
+function BP.Pick(e) e.pick = true; return e end
 function BP.When(e, cond, spell) e.when = e.when or {}; e.when[#e.when + 1] = { cond = cond, spell = spell }; return e end
 
 

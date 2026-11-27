@@ -27,8 +27,8 @@ local COMBAT = {
       [1] = S("Sap", 10, "S", "In Stealth, 1 is Sap: take one mob out of the pull. Sap no longer breaks Stealth in Forever.", "Ability_Sap"),
       [2] = S("Pick Pocket", 4, "B", "In Stealth, 2 is Pick Pocket: free gold on humanoids before you open.", "INV_Misc_Bag_11"),
       [3] = S("Distract", 22, "B", "In Stealth, 3 is Distract: turn a mob around so you can get behind it.", "Ability_Rogue_Distract"),
-      [5] = BP.When(S({ "Garrote", "Sinister Strike" }, 14, "S", "In Stealth, Q opens and follows your weapon: Ambush with a dagger, Garrote with anything else (Sinister Strike until 14).", "Ability_Rogue_Garrote"), "Daggers", "Ambush"),
-      [11] = S("Cheap Shot", 26, "S", "In Stealth, C is your stun opener, the same stun key as Kidney Shot.", "Ability_CheapShot"),
+      [5] = BP.Pick(BP.When(S({ "Garrote", "Sinister Strike" }, 14, "S", "In Stealth, Q opens and follows your weapon: Ambush with a dagger, Garrote with anything else (Sinister Strike until 14).", "Ability_Rogue_Garrote"), "Daggers", "Ambush")),
+      [11] = BP.Pick(S("Cheap Shot", 26, "S", "In Stealth, C is your stun opener, the same stun key as Kidney Shot.", "Ability_CheapShot")),
     },
     shift = {
       S("Blade Flurry", "T", "A", "Talent at 31: your two-target cooldown. Plan it at the start of a multi-mob pull.", "Ability_Warrior_PunishingBlow"),
@@ -176,7 +176,7 @@ ASSN.bars.main = BP.Bar(COMBAT.bars.main, {
   [5] = BP.When(A("Sinister Strike", 1, "S", "Q follows your weapon: Mutilate with daggers (40), Sinister Strike with anything else.", "Spell_Shadow_RitualOfSacrifice"), "Daggers", "Mutilate"),
 })
 ASSN.bars.stealth = BP.Bar(COMBAT.bars.stealth, {
-  [6] = S("Garrote", 14, "A", "In Stealth, E is Garrote: a bleed opener.", "Ability_Rogue_Garrote"),
+  [6] = BP.Pick(S("Garrote", 14, "A", "In Stealth, E is Garrote: a bleed opener.", "Ability_Rogue_Garrote")),
 })
 ASSN.bars.shift = BP.Bar(COMBAT.bars.shift, {
   [1] = S("Cold Blood", "T", "A", "Talent at 25: your next ability is a sure crit. Use it on a 5-point Eviscerate.", "Spell_Ice_Lament"),
@@ -206,7 +206,7 @@ SUB.bars.main = BP.Bar(COMBAT.bars.main, {
   [5] = A({ "Hemorrhage", "Sinister Strike" }, 1, "S", "Q: Sinister Strike until 30, then Hemorrhage.", "Spell_Shadow_LifeDrain"),
 })
 SUB.bars.stealth = BP.Bar(COMBAT.bars.stealth, {
-  [6] = S("Garrote", 14, "A", "In Stealth, E is Garrote.", "Ability_Rogue_Garrote"),
+  [6] = BP.Pick(S("Garrote", 14, "A", "In Stealth, E is Garrote.", "Ability_Rogue_Garrote")),
 })
 SUB.bars.shift = BP.Bar(COMBAT.bars.shift, {
   [1] = S("Premeditation", "T", "A", "Talent at 20: two free combo points, no Stealth needed.", "Spell_Shadow_Possession"),

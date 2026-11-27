@@ -265,18 +265,29 @@ function BP.Resolve(e)
   return nil, "note"
 end
 
+-- The macro on a bar slot, as (macro index, name). WoW: Forever's GetActionInfo doesn't give a macro's index (it gives
+-- what the macro casts), so the macro is found by the name the bar shows (26 Nov: every BarPlan macro read as "yours").
+function BP.MacroOnSlot(slot, id)
+  local name = GetActionText and GetActionText(slot)
+  local idx = name and GetMacroIndexByName and GetMacroIndexByName(name)
+  if idx and idx > 0 then return idx, name end
+  if id and GetMacroInfo and GetMacroBody and GetMacroInfo(id) and not name then return id, (GetMacroInfo(id)) end
+  return nil, name
+end
+
 -- What is on the slot now, as { kind, id, name }
 function BP.Current(slot)
   if not HasAction or not HasAction(slot) then return nil end
   local kind, id = GetActionInfo(slot)
   if kind == "spell" then return { kind = "spell", id = id, name = spellName(id) } end
   if kind == "item" then return { kind = "item", id = id } end
-  if kind == "macro" then return { kind = "macro", id = id, name = GetMacroInfo and (GetMacroInfo(id)) } end
+  if kind == "macro" then local idx, name = BP.MacroOnSlot(slot, id); return { kind = "macro", id = idx or id, name = name } end
   return { kind = kind or "other", id = id }
 end
 
 local function same(cur, want)
   if not cur or not want or cur.kind ~= want.kind then return false end
+  if cur.kind == "macro" and cur.name and cur.name == (want.mname or want.name) then return true end
   return cur.id == want.id
 end
 local function sameSpellLowerRank(cur, want)
@@ -302,8 +313,15 @@ end
 
 -- ---------------------------------------------------------------- placing
 BP.pending = false
-local function place(slot, want)
+local function describe(a)
+  if not a then return "empty" end
+  return (a.kind or "?") .. ":" .. tostring(a.name or a.id)
+end
+-- clear = empty the slot first (your own button goes back where it lives: spellbook, macro list, bags), then place
+-- onto the empty slot, the same way a normal fill does.
+local function place(slot, want, clear)
   if ClearCursor then ClearCursor() end
+  if clear and HasAction(slot) and PickupAction then PickupAction(slot); if ClearCursor then ClearCursor() end end
   if want.kind == "spell" then pickupBook(want.book)
   elseif want.kind == "macro" then PickupMacro(want.id)
   else pickupItem(want.id) end
@@ -311,36 +329,51 @@ local function place(slot, want)
   if ClearCursor then ClearCursor() end
   local now = BP.Current(slot)
   if same(now, want) then
-    BP.DB().placed[slot] = (want.kind == "spell" or want.kind == "macro") and want.name or want.id
+    BP.DB().placed[slot] = (want.kind == "macro" and (want.mname or want.name)) or (want.kind == "spell" and want.name) or want.id
     return true
   end
-  return false
+  return false, now
 end
 
 -- Fill the planned slots. force = also replace buttons you put there yourself.
 -- Returns counts { placed, ok, locked, mine, failed }.
 function BP.Fill(force, quiet)
-  local res = { placed = 0, ok = 0, locked = 0, mine = 0, failed = 0, list = {} }
+  local res = { placed = 0, ok = 0, locked = 0, mine = 0, failed = 0, list = {}, failList = {} }
   if not BP.Plan() then return res end
   if InCombatLockdown() then BP.pending = true; if not quiet then say("filling your bars after this fight.") end; return res end
   BP.pending = false
+  if not quiet then BP.blocked = false end   -- a button press always tries again (a block earlier in the session no longer sticks)
   BP.ScanBook()
+  local diag = { when = date and date("%Y-%m-%d %H:%M") or "", force = force and true or false, blocked = BP.blocked and true or false, slots = {} }
   BP.EachSlot(function(bar, i, slot, e, key, copied, page)
     local st, want = BP.SlotState(slot, e)
+    local where = page and (page .. " " .. key) or key
     if st == "ok" then res.ok = res.ok + 1
     elseif st == "place" or st == "upgrade" or (st == "mine" and force) then
-      if BP.blocked then res.failed = res.failed + 1
-      elseif place(slot, want) then
+      local before = describe(BP.Current(slot))
+      local ok, now = false, nil
+      if not BP.blocked then ok, now = place(slot, want, st == "mine" or st == "upgrade") end
+      if ok then
         res.placed = res.placed + 1
-        if not copied then res.list[#res.list + 1] = (want.name or "?") .. " on " .. (page and (page .. " " .. key) or key) end
-      else res.failed = res.failed + 1 end
+        if not copied then res.list[#res.list + 1] = (want.name or "?") .. " on " .. where end
+      else
+        res.failed = res.failed + 1
+        if not copied then res.failList[#res.failList + 1] = where end
+      end
+      if st == "mine" or not ok then
+        diag.slots[#diag.slots + 1] = slot .. " " .. where .. " | " .. st .. " | was " .. before .. " | want " .. describe(want) .. " | now " .. describe(ok and BP.Current(slot) or now) .. (ok and " | ok" or " | FAILED")
+      end
     elseif st == "mine" then res.mine = res.mine + 1
     elseif st == "locked" then res.locked = res.locked + 1 end
   end)
+  if force or res.failed > 0 then BP.DB().lastFill = diag end   -- read from saved variables after a /reload when something goes wrong
   if res.placed > 0 and (BP.DB().announce or not quiet) then say("placed " .. table.concat(res.list, ", ") .. ".") end
   if res.failed > 0 and (not quiet or not BP.toldFail) then
     BP.toldFail = true
-    say("the game didn't let me place " .. res.failed .. " button(s). Open /bp and click a key to pick its ability up, then drop it on your bar.")
+    local which = #res.failList > 0 and (" (" .. table.concat(res.failList, ", ", 1, math.min(#res.failList, 8)) .. (#res.failList > 8 and ", ..." or "") .. ")") or ""
+    say("the game didn't let me place " .. res.failed .. " button(s)" .. which .. ". Open /bp and click a key to pick its ability up, then drop it on your bar.")
+  elseif force and not quiet and res.placed == 0 then
+    say("nothing to replace: every key already matches the plan.")
   end
   BP.last = res
   if BP.Refresh then BP.Refresh() end
@@ -520,6 +553,10 @@ SlashCmdList.BARPLAN = function(msg)
   elseif msg == "sticky" then
     BP.DB().sticky = BP.DB().sticky == false; BP.ApplySticky()
     say("keep my target " .. (BP.DB().sticky and "on: the mob you hit stays your target." or "off (your old settings are back)."))
+  elseif msg == "camera why" then
+    say("last right-click: " .. (BP.cam and BP.cam.why or "no tap yet") .. ".")
+  elseif msg == "camera debug" then
+    BP.DB().camDebug = not BP.DB().camDebug; say("camera tap notes in chat " .. (BP.DB().camDebug and "on." or "off."))
   elseif msg == "camera" then
     BP.DB().camLock = BP.DB().camLock == false
     if not BP.DB().camLock and BP.CameraLock then BP.CameraLock(false) end

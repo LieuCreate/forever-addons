@@ -10,8 +10,19 @@ local MARK = "#barplan:atk:"
 -- plans mark attack keys with atk = true (the A() entries in Data.lua); this list is the rogue's from before 3.0
 BP.TARGET_SPELLS = {}
 
-local function body(spell)
-  return ("#showtooltip %s\n/cleartarget [dead][help]\n/cast %s\n%s%s"):format(spell, spell, MARK, spell)
+-- "Pick Pocket first" (3.5): a Stealth opener key also tries Pick Pocket. If the mob has pockets, the first press picks
+-- them (and opens too if the game allows both in one press); otherwise Pick Pocket fails at once and the opener goes.
+-- Each press is still one press: nothing repeats or waits.
+local PICK_LINE = "/cast [stealth] Pick Pocket"
+local function picking(e) return e and e.pick and BP.DB().pickFirst ~= false end
+BP.Picking = picking
+local function body(spell, e)
+  local lines = { "#showtooltip " .. spell }
+  if BP.DB().nextMob ~= false then lines[#lines + 1] = "/cleartarget [dead][help]" end
+  if picking(e) then lines[#lines + 1] = PICK_LINE end
+  lines[#lines + 1] = "/cast " .. spell
+  lines[#lines + 1] = MARK .. spell
+  return table.concat(lines, "\n")
 end
 function BP.WKey(e)   -- the marker for a weapon macro: its spells, e.g. "Garrote|Ambush"
   local t = { type(e.spell) == "table" and e.spell[1] or e.spell }
@@ -28,9 +39,10 @@ end
 
 -- A plan entry for the slot ({ kind = "macro" }), or nil to place the plain spell (option off, no room, in combat).
 function BP.AttackMacro(spell, e)
-  if BP.DB().nextMob == false or not CreateMacro then return nil end
-  if not (e and e.atk) and not BP.TARGET_SPELLS[spell] then return nil end
-  local want = body(spell)
+  if not CreateMacro then return nil end
+  if BP.DB().nextMob == false and not picking(e) then return nil end
+  if not (e and (e.atk or picking(e))) and not BP.TARGET_SPELLS[spell] then return nil end
+  local want = body(spell, e)
   local idx = findMacro(spell)
   if not idx then
     if InCombatLockdown and InCombatLockdown() then return nil end
@@ -79,12 +91,15 @@ function BP.WeaponMacro(e, base, book)
   if not known then return nil end   -- stays a macro while a branch is held back, so the slot never flips to a plain spell
   if base then parts[#parts + 1] = base end
   local key = BP.WKey(e)
-  local lines = { "#showtooltip" }
+  local cast = table.concat(parts, "; ")
+  local lines = { picking(e) and ("#showtooltip " .. cast) or "#showtooltip" }   -- the icon shows the opener, not Pick Pocket
   if BP.DB().nextMob ~= false then lines[#lines + 1] = "/cleartarget [dead][help]" end
-  lines[#lines + 1] = "/cast " .. table.concat(parts, "; ")
+  if picking(e) then lines[#lines + 1] = PICK_LINE end
+  lines[#lines + 1] = "/cast " .. cast
   lines[#lines + 1] = MARK .. key
   local want = table.concat(lines, "\n")
-  local name = (base or first):sub(1, 16)
+  local show = base or first
+  local name = ("W:" .. show):sub(1, 16)   -- its own macro name, so it never shares one with an attack macro (bars find macros by name)
   local idx = findMacro(key)
   if not idx then
     if InCombatLockdown and InCombatLockdown() then return nil end
@@ -94,7 +109,7 @@ function BP.WeaponMacro(e, base, book)
   elseif GetMacroBody(idx) ~= want and not (InCombatLockdown and InCombatLockdown()) then
     pcall(EditMacro, idx, name, nil, want)
   end
-  return { kind = "macro", id = idx, name = name, weapon = key }
+  return { kind = "macro", id = idx, name = show, mname = name, weapon = key }
 end
 
 -- After a spec change: remove BarPlan's attack macros the new plan doesn't use (only ours, found by their marker line),

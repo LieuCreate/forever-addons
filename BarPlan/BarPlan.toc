@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BarPlan
 ## Notes: Your bars, planned: the 12-key system (1-4, QERF, ZXCV x Shift/Ctrl/Alt) and each new ability placed on its key when you learn it. /bp
-## Version: 3.2
+## Version: 3.5.1
 ## Author: Made with Claude
 ## IconTexture: Interface\Icons\INV_Misc_Book_11
 ## SavedVariablesPerCharacter: BarPlanDB
