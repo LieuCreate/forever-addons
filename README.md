@@ -23,3 +23,8 @@ Wayfinder and SpellInk's quest help read their data from **Questie**, so install
 Download the newest `...-forever.zip` from **Releases** (right side of this page), close WoW, and unzip it into
 `World of Warcraft\_forever_\Interface\AddOns`. You should see five folders there. Start WoW and tick them under
 **AddOns** at the character screen. You can untick any you don't want.
+
+## Support
+
+The add-ons are free for everyone and always will be. If you'd like to say thanks, there's a tip jar at
+[ko-fi.com/lieucreate](https://ko-fi.com/lieucreate).
